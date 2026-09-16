@@ -1,5 +1,7 @@
 use super::*;
 
+#[path = "client_open_workspace.rs"]
+mod client_open_workspace_tests;
 #[path = "pane_graphics.rs"]
 mod pane_graphics_tests;
 #[path = "pane_move.rs"]
@@ -86,6 +88,8 @@ fn test_headless_server_with_event_hub(event_hub: api::EventHub) -> HeadlessServ
         client_shell_boot_id: "test-boot".into(),
         sent_window_title: None,
         api_window_title: None,
+        pending_client_open_workspaces: HashMap::new(),
+        next_client_open_workspace_request_id: 1,
         server_keybindings,
         server_config_diagnostic: None,
         server_config_diagnostic_without_keybindings: None,
@@ -693,7 +697,7 @@ async fn client_shell_attach_seeds_workspace() {
         server.handle_server_event(ServerEvent::ClientShellConnected {
             surface_reuse: false,
             surface_delta: false,
-            client_id: 6,
+            endpoint_capabilities: Vec::new(),            client_id: 6,
             surface_cols: 80,
             surface_rows: 23,
             cell_width_px: 0,
@@ -725,7 +729,7 @@ async fn client_shell_endpoint_request_uses_the_selected_connection() {
         server.handle_server_event(ServerEvent::ClientShellConnected {
             surface_reuse: false,
             surface_delta: false,
-            client_id,
+            endpoint_capabilities: Vec::new(),            client_id,
             surface_cols: 80,
             surface_rows: 23,
             cell_width_px: 0,
@@ -843,7 +847,7 @@ async fn client_shell_pairs_agent_view_set_replacement_and_clear_with_snapshots(
         server.handle_server_event(ServerEvent::ClientShellConnected {
             surface_reuse: false,
             surface_delta: false,
-            client_id: 77,
+            endpoint_capabilities: Vec::new(),            client_id: 77,
             surface_cols: 80,
             surface_rows: 23,
             cell_width_px: 0,
@@ -953,7 +957,7 @@ async fn client_shell_receives_metadata_then_shell_free_pane_surface() {
         server.handle_server_event(ServerEvent::ClientShellConnected {
             surface_reuse: false,
             surface_delta: false,
-            client_id: 7,
+            endpoint_capabilities: Vec::new(),            client_id: 7,
             surface_cols: 80,
             surface_rows: 23,
             cell_width_px: 10,
@@ -1122,7 +1126,7 @@ fn connect_test_shell(
         server.handle_server_event(ServerEvent::ClientShellConnected {
             surface_reuse: false,
             surface_delta: false,
-            client_id,
+            endpoint_capabilities: Vec::new(),            client_id,
             surface_cols,
             surface_rows,
             cell_width_px: 0,
@@ -1585,7 +1589,7 @@ async fn client_shell_config_diagnostics_follow_keybinding_ownership() {
         server.handle_server_event(ServerEvent::ClientShellConnected {
             surface_reuse: false,
             surface_delta: false,
-            client_id: 13,
+            endpoint_capabilities: Vec::new(),            client_id: 13,
             surface_cols: 80,
             surface_rows: 23,
             cell_width_px: 0,
@@ -1611,7 +1615,7 @@ async fn client_shell_config_diagnostics_follow_keybinding_ownership() {
         server.handle_server_event(ServerEvent::ClientShellConnected {
             surface_reuse: false,
             surface_delta: false,
-            client_id: 14,
+            endpoint_capabilities: Vec::new(),            client_id: 14,
             surface_cols: 80,
             surface_rows: 23,
             cell_width_px: 0,
@@ -2515,7 +2519,7 @@ async fn public_api_focus_replaces_every_client_shell_projection() {
         server.handle_server_event(ServerEvent::ClientShellConnected {
             surface_reuse: false,
             surface_delta: false,
-            client_id: 9,
+            endpoint_capabilities: Vec::new(),            client_id: 9,
             surface_cols: 80,
             surface_rows: 23,
             cell_width_px: 0,
@@ -2767,7 +2771,7 @@ async fn client_shell_streams_and_targets_popup_terminal_content() {
         server.handle_server_event(ServerEvent::ClientShellConnected {
             surface_reuse: false,
             surface_delta: false,
-            client_id: 12,
+            endpoint_capabilities: Vec::new(),            client_id: 12,
             surface_cols: 80,
             surface_rows: 23,
             cell_width_px: 10,

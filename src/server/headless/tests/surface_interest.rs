@@ -66,7 +66,7 @@ async fn metadata_only_shell_is_isolated_until_surface_activation() {
         server.handle_server_event(ServerEvent::ClientShellConnected {
             surface_reuse: false,
             surface_delta: false,
-            client_id,
+            endpoint_capabilities: Vec::new(),            client_id,
             surface_cols: 101,
             surface_rows: 37,
             cell_width_px: 9,
@@ -284,7 +284,7 @@ async fn background_surface_activation_preserves_focused_viewer_geometry() {
         server.handle_server_event(ServerEvent::ClientShellConnected {
             surface_reuse: false,
             surface_delta: false,
-            client_id: 8,
+            endpoint_capabilities: Vec::new(),            client_id: 8,
             surface_cols: 100,
             surface_rows: 35,
             cell_width_px: 0,
@@ -397,7 +397,7 @@ async fn presentation_sync_epoch_replays_modes_and_title() {
         server.handle_server_event(ServerEvent::ClientShellConnected {
             surface_reuse: false,
             surface_delta: false,
-            client_id,
+            endpoint_capabilities: Vec::new(),            client_id,
             surface_cols: 80,
             surface_rows: 24,
             cell_width_px: 8,
@@ -513,7 +513,7 @@ async fn two_headless_servers_drive_atomic_endpoint_handoff() {
         source_server.handle_server_event(ServerEvent::ClientShellConnected {
             surface_reuse: false,
             surface_delta: false,
-            client_id: source_client_id,
+            endpoint_capabilities: Vec::new(),            client_id: source_client_id,
             surface_cols: 80,
             surface_rows: 24,
             cell_width_px: 8,
@@ -540,7 +540,7 @@ async fn two_headless_servers_drive_atomic_endpoint_handoff() {
         target_server.handle_server_event(ServerEvent::ClientShellConnected {
             surface_reuse: false,
             surface_delta: false,
-            client_id: target_client_id,
+            endpoint_capabilities: Vec::new(),            client_id: target_client_id,
             surface_cols: 80,
             surface_rows: 24,
             cell_width_px: 8,
