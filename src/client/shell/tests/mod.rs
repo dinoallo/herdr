@@ -66,6 +66,17 @@ pub(super) fn snapshot() -> ClientShellSnapshot {
     }
 }
 
+#[test]
+fn client_shell_config_tracks_open_window_command() {
+    let config: Config = toml::from_str("[ui]\nopen_window_command = \"test-window\"\n").unwrap();
+    let mut shell = ClientShellConfig::from_config(&config);
+    assert_eq!(shell.open_window_command, "test-window");
+
+    let updated: Config = toml::from_str("[ui]\nopen_window_command = \"new-window\"\n").unwrap();
+    let _diagnostics = shell.apply_live_config(&updated, &[], &[]);
+    assert_eq!(shell.open_window_command, "new-window");
+}
+
 fn worktree_list_result(open_workspace_id: Option<&str>) -> crate::api::schema::ResponseResult {
     crate::api::schema::ResponseResult::WorktreeList {
         source: crate::api::schema::WorktreeSourceInfo {

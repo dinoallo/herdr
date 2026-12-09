@@ -346,6 +346,36 @@ window_title = "{hostname}: {workspace}"
 
 `client.window_title.set` 会覆盖配置的标题，直到 `client.window_title.clear` 将其交还。
 
+### 在新窗口中打开 Agent
+
+右键点击 Agent 窗格并选择 **Open in new window**，即可在独立窗口中打开该终端。这样可以在多个显示屏上同时关注多个 Agent，而主 Herdr 客户端仍留在同一个屏幕上。Agent 继续在同一 session 中运行，并且仍会显示在主客户端里；新窗口只是一个额外视图，并不是移动。
+
+通过 `ui.open_window_command` 配置终端启动命令。Herdr 会把 attach 命令写入 `HERDR_OPEN_WINDOW_COMMAND`，因此配置的命令必须执行该变量。该变量包含完整的 shell 命令，请通过 `sh -lc` 执行它：
+
+```toml
+[ui]
+open_window_command = "ghostty -e sh -lc \"$HERDR_OPEN_WINDOW_COMMAND\""
+```
+
+其他启动器：
+
+```toml
+[ui]
+open_window_command = "kitty --single-instance -e sh -lc \"$HERDR_OPEN_WINDOW_COMMAND\""
+```
+
+```toml
+[ui]
+open_window_command = "gnome-terminal -- sh -lc \"$HERDR_OPEN_WINDOW_COMMAND\""
+```
+
+```toml
+[ui]
+open_window_command = "wezterm cli spawn -- sh -lc \"$HERDR_OPEN_WINDOW_COMMAND\""
+```
+
+该命令由打开窗口的客户端解析。在 `herdr --remote` 会话中，它会新建一条到同一主机的 SSH 连接，并在远端运行 `herdr agent attach`，因此新窗口只显示该 Agent 的终端，而不是完整的 Herdr UI。Direct attach 仅在 Linux 和 macOS 上可用，原生 Windows 不支持。
+
 智能体状态默认使用紧凑的彩色圆点。若要同时通过形状和颜色区分 blocked、working、done、idle 与 unknown 状态，请在设置中选择 **distinct symbols**，或配置：
 
 ```toml

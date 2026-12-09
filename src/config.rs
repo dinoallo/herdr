@@ -121,6 +121,7 @@ impl Config {
             .chain(self.ui.sound.diagnostics())
             .chain(tab_bar_right_diagnostics(&self.ui.tab_bar_right))
             .chain(window_title_diagnostics(&self.ui.window_title))
+            .chain(self.open_window_command_diagnostic())
             .chain(self.invalid_sidebar_bounds_diagnostic())
             .chain(self.invalid_headless_size_diagnostic())
             .collect()
@@ -140,6 +141,14 @@ impl Config {
                 "server.headless_cols and server.headless_rows must be greater than zero (got {}x{})",
                 self.server.headless_cols, self.server.headless_rows
             )
+        })
+    }
+
+    pub(crate) fn open_window_command_diagnostic(&self) -> Option<String> {
+        let command = self.ui.open_window_command.trim();
+        (!command.is_empty() && !command.contains("HERDR_OPEN_WINDOW_COMMAND")).then(|| {
+            "ui.open_window_command must reference $HERDR_OPEN_WINDOW_COMMAND so Herdr can pass the attach command"
+                .to_string()
         })
     }
 
@@ -445,6 +454,38 @@ command = "echo one"
     fn remote_image_paste_key_can_be_disabled() {
         let config: Config = toml::from_str("[keys]\nremote_image_paste = ''\n").unwrap();
         assert_eq!(config.remote_image_paste_key().unwrap(), None);
+    }
+
+    #[test]
+    fn open_window_command_defaults_empty_and_requires_the_env_reference() {
+        let default_config = Config::default();
+        assert!(default_config.ui.open_window_command.is_empty());
+        assert!(default_config
+            .collect_diagnostics()
+            .iter()
+            .all(|diagnostic| !diagnostic.contains("open_window_command")));
+
+        let configured: Config = toml::from_str(
+            r#"[ui]
+open_window_command = "ghostty -e sh -lc \"$HERDR_OPEN_WINDOW_COMMAND\""
+"#,
+        )
+        .unwrap();
+        assert_eq!(
+            configured.ui.open_window_command,
+            "ghostty -e sh -lc \"$HERDR_OPEN_WINDOW_COMMAND\""
+        );
+        assert!(configured
+            .collect_diagnostics()
+            .iter()
+            .all(|diagnostic| !diagnostic.contains("open_window_command")));
+
+        let missing_reference: Config =
+            toml::from_str("[ui]\nopen_window_command = \"ghostty\"\n").unwrap();
+        assert!(missing_reference
+            .collect_diagnostics()
+            .iter()
+            .any(|diagnostic| diagnostic.contains("HERDR_OPEN_WINDOW_COMMAND")));
     }
 
     #[test]

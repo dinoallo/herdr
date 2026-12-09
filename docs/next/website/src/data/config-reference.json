@@ -1041,6 +1041,12 @@
           "description": "Title Herdr writes to the terminal it runs in. Tokens: {hostname}, {workspace}, {tab}, {pane}, {terminal_title}. Empty leaves the outer title alone."
         },
         {
+          "key": "ui.open_window_command",
+          "type": "string",
+          "default": "\"\"",
+          "description": "Shell command that opens a new terminal window for the Open in new window action. Herdr sets HERDR_OPEN_WINDOW_COMMAND to the agent attach command, so the command must execute that variable, for example ghostty -e sh -lc \"$HERDR_OPEN_WINDOW_COMMAND\". Empty reports that the action is not configured."
+        },
+        {
           "key": "ui.agent_panel_sort",
           "type": "enum",
           "default": "\"spaces\"",

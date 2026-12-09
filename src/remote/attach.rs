@@ -87,6 +87,22 @@ pub(crate) fn run_remote(remote: RemoteLaunch) -> io::Result<()> {
         require_surface_interest,
     )?;
 
+    // The child client forwards this to `herdr agent attach` in new terminal
+    // windows, so it must stay a shell word that the remote shell can execute.
+    // A fresh install only knows its `$HOME`-relative path, whose display form
+    // keeps `$HOME` quoted instead of letting the local shell expand it.
+    let remote_herdr = prepared_remote
+        .remote_herdr
+        .resolved_executable
+        .as_deref()
+        .map(shell_quote)
+        .unwrap_or_else(|| {
+            prepared_remote
+                .remote_herdr
+                .executable
+                .display()
+                .to_string()
+        });
     let _bridge = SshStdioBridge::start(
         remote.target.clone(),
         prepared_remote.remote_herdr,
@@ -103,6 +119,7 @@ pub(crate) fn run_remote(remote: RemoteLaunch) -> io::Result<()> {
         remote.keybindings,
         &remote.target,
         &session_name,
+        &remote_herdr,
     )
 }
 
@@ -3580,6 +3597,7 @@ fn run_client_process(
     keybindings: RemoteKeybindings,
     target: &str,
     session: &str,
+    remote_herdr: &str,
 ) -> io::Result<()> {
     let exe = std::env::current_exe()?;
     let mut command = Command::new(exe);
@@ -3591,6 +3609,7 @@ fn run_client_process(
         keybindings,
         target,
         session,
+        remote_herdr,
     )?;
     let status = command
         .stdin(Stdio::inherit())
@@ -3615,6 +3634,7 @@ fn configure_remote_client_environment(
     keybindings: RemoteKeybindings,
     target: &str,
     session: &str,
+    remote_herdr: &str,
 ) -> io::Result<()> {
     let preference_identity =
         serde_json::to_string(&(target, session)).map_err(io::Error::other)?;
@@ -3626,6 +3646,9 @@ fn configure_remote_client_environment(
         .env(REMOTE_PREFERENCES_ENV_VAR, preference_identity)
         .env(REATTACH_COMMAND_ENV_VAR, reattach_command)
         .env(REMOTE_KEYBINDINGS_ENV_VAR, keybindings.as_str())
+        .env(REMOTE_TARGET_ENV_VAR, target)
+        .env(REMOTE_SESSION_ENV_VAR, session)
+        .env(REMOTE_BIN_ENV_VAR, remote_herdr)
         .env_remove(crate::api::SOCKET_PATH_ENV_VAR);
     Ok(())
 }
@@ -3817,6 +3840,7 @@ mod tests {
                 RemoteKeybindings::Local,
                 "dev",
                 "agents",
+                "herdr",
             )
             .unwrap();
             let output = command.output().unwrap();

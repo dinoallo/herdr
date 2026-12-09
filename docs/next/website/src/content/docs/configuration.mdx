@@ -350,6 +350,36 @@ The title renders on the Herdr server, so `{hostname}` names the machine the pan
 
 `client.window_title.set` overrides the configured title until `client.window_title.clear` hands it back.
 
+### Open an agent in a new window
+
+Right-click an agent pane and choose **Open in new window** to open that terminal in a separate window. This is useful for watching several agents on different displays while the main Herdr client stays on one screen. The agent keeps running in the same session and remains visible in the main client; the new window is an additional view, not a move.
+
+Configure the terminal launcher with `ui.open_window_command`. Herdr sets `HERDR_OPEN_WINDOW_COMMAND` to the attach command, so the configured command must execute that variable. The variable contains a complete shell command, so pass it through `sh -lc`:
+
+```toml
+[ui]
+open_window_command = "ghostty -e sh -lc \"$HERDR_OPEN_WINDOW_COMMAND\""
+```
+
+Other launchers:
+
+```toml
+[ui]
+open_window_command = "kitty --single-instance -e sh -lc \"$HERDR_OPEN_WINDOW_COMMAND\""
+```
+
+```toml
+[ui]
+open_window_command = "gnome-terminal -- sh -lc \"$HERDR_OPEN_WINDOW_COMMAND\""
+```
+
+```toml
+[ui]
+open_window_command = "wezterm cli spawn -- sh -lc \"$HERDR_OPEN_WINDOW_COMMAND\""
+```
+
+The command is resolved on the client that opens the window. In a `herdr --remote` session it opens a new SSH connection to the same host and runs `herdr agent attach` there, so the new window shows only that agent's terminal, not the full Herdr UI. Direct attach is available on Linux and macOS, not native Windows.
+
 Agent status uses compact colored dots by default. To distinguish blocked, working, done, idle, and unknown states by shape as well as color, choose **distinct symbols** in Settings or configure:
 
 ```toml

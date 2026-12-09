@@ -1,6 +1,9 @@
 pub(crate) const REMOTE_PREFERENCES_ENV_VAR: &str = "HERDR_REMOTE_PREFERENCES_IDENTITY";
 pub(crate) const REATTACH_COMMAND_ENV_VAR: &str = "HERDR_REATTACH_COMMAND";
 pub(crate) const REMOTE_KEYBINDINGS_ENV_VAR: &str = "HERDR_REMOTE_KEYBINDINGS";
+pub(crate) const REMOTE_TARGET_ENV_VAR: &str = "HERDR_REMOTE_TARGET";
+pub(crate) const REMOTE_SESSION_ENV_VAR: &str = "HERDR_REMOTE_SESSION";
+pub(crate) const REMOTE_BIN_ENV_VAR: &str = "HERDR_REMOTE_BIN";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum RemoteKeybindings {

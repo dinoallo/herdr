@@ -59,6 +59,33 @@ pub(super) fn dispatch_client_shell_actions(
                     }
                 }
             }
+            shell::ClientShellAction::OpenWindow { command } => {
+                let Some(shell) = shell.as_deref_mut() else {
+                    continue;
+                };
+                let opener = shell.open_window_command().to_string();
+                if opener.trim().is_empty() {
+                    shell.set_open_window_error(
+                        "Set ui.open_window_command to open an agent in a new window.",
+                    );
+                    repaint = true;
+                    continue;
+                }
+                let mut process = crate::platform::detached_custom_command_process(&opener);
+                process
+                    .env("HERDR_OPEN_WINDOW_COMMAND", &command)
+                    .stdin(std::process::Stdio::null())
+                    .stdout(std::process::Stdio::null())
+                    .stderr(std::process::Stdio::null());
+                match process.spawn() {
+                    Ok(child) => detached_process_children.push(child),
+                    Err(err) => {
+                        warn!(err = %err, "failed to open agent window");
+                        shell.set_open_window_error(format!("failed to open agent window: {err}"));
+                        repaint = true;
+                    }
+                }
+            }
             shell::ClientShellAction::ReplayMouse(events) => replay_mouse.extend(events),
             shell::ClientShellAction::Keybind(action) => {
                 debug!(
