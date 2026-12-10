@@ -281,6 +281,7 @@ struct ServerCapabilitiesJson {
     surface_interest: bool,
     health_check: bool,
     ssh_agent_registration: bool,
+    client_open_workspace: bool,
 }
 
 #[derive(Serialize)]
@@ -299,6 +300,7 @@ fn client_status_json() -> ClientStatusJson {
             crate::protocol::endpoint::SURFACE_INTEREST_CAPABILITY,
             crate::protocol::endpoint::PRESENTATION_EFFECTS_FENCE_CAPABILITY,
             crate::protocol::endpoint::HEALTH_CHECK_CAPABILITY,
+            crate::protocol::endpoint::CLIENT_OPEN_WORKSPACE_CAPABILITY,
         ],
         remote_host_bridge: true,
         remote_bridge_idle_timeout: crate::platform::REMOTE_BRIDGE_IDLE_TIMEOUT_SUPPORTED,
@@ -327,6 +329,7 @@ fn server_status_json(server: &ServerRuntimeStatus) -> ServerStatusJson {
                     surface_interest: capabilities.surface_interest,
                     health_check: capabilities.health_check,
                     ssh_agent_registration: capabilities.ssh_agent_registration,
+                    client_open_workspace: capabilities.client_open_workspace,
                 }),
             compatible: protocol.map(|value| value == crate::protocol::PROTOCOL_VERSION),
             endpoint_compatible: capabilities.as_ref().and_then(|capabilities| {
@@ -425,6 +428,7 @@ mod tests {
                 surface_interest: true,
                 health_check: true,
                 ssh_agent_registration: false,
+                client_open_workspace: true,
             }),
         }
     }

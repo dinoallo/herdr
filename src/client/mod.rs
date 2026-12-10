@@ -31,6 +31,7 @@ mod image_files;
 mod input;
 mod loop_config;
 mod notifications;
+mod open_workspace;
 mod shell;
 mod shell_runtime;
 mod startup;
@@ -227,6 +228,7 @@ fn run_client_with_mode(
         endpoint_keybindings,
         remote_image_paste_key,
         shell_config,
+        openers: loaded_config.config.openers,
     };
 
     crate::logging::startup("client");
@@ -2133,6 +2135,66 @@ async fn run_client_loop(
                                         generation,
                                         projection,
                                     );
+                                }
+                                continue;
+                            }
+                            Ok(endpoint::EndpointControlMessage::OpenWorkspace(request)) => {
+                                let result = match state.shell.as_ref() {
+                                    // A request on the Local connection targets a local
+                                    // workspace, so it stays valid while another endpoint
+                                    // holds the surface. Remote endpoints must still be active.
+                                    Some(shell)
+                                        if (shell.active_endpoint_id() == &endpoint_id
+                                            || endpoint_id.is_local())
+                                            && shell
+                                                .endpoint_boot_id(&endpoint_id)
+                                                .is_some_and(|boot_id| {
+                                                    boot_id == request.endpoint_boot_id
+                                                }) =>
+                                    {
+                                        match open_workspace::open_workspace(
+                                            &endpoint_id,
+                                            &endpoint_catalog,
+                                            &config.openers,
+                                            &request.path,
+                                            request.opener.as_deref(),
+                                        ) {
+                                            Ok(child) => {
+                                                state.detached_process_children.push(child);
+                                                crate::protocol::endpoint::EndpointOpenWorkspaceResult {
+                                                    request_id: request.request_id,
+                                                    opened: true,
+                                                    reason:
+                                                        crate::api::schema::ClientOpenWorkspaceReason::Opened,
+                                                    message: None,
+                                                }
+                                            }
+                                            Err((reason, message)) => {
+                                                crate::protocol::endpoint::EndpointOpenWorkspaceResult {
+                                                    request_id: request.request_id,
+                                                    opened: false,
+                                                    reason,
+                                                    message: Some(message),
+                                                }
+                                            }
+                                        }
+                                    }
+                                    _ => crate::protocol::endpoint::EndpointOpenWorkspaceResult {
+                                        request_id: request.request_id,
+                                        opened: false,
+                                        reason: crate::api::schema::ClientOpenWorkspaceReason::EndpointMismatch,
+                                        message: Some(
+                                            "the active endpoint no longer matches this request"
+                                                .to_string(),
+                                        ),
+                                    },
+                                };
+                                if let Ok(message) =
+                                    crate::protocol::endpoint::open_workspace_result_message(
+                                        &result,
+                                    )
+                                {
+                                    write_stream.send_to(&endpoint_id, &message);
                                 }
                                 continue;
                             }

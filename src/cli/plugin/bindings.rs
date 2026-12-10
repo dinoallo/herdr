@@ -148,6 +148,7 @@ pub(crate) fn invocation_context() -> PluginInvocationContext {
         selected_text: None,
         invocation_source: Some("cli".into()),
         correlation_id: None,
+        invoking_client_token: None,
         clicked_url: None,
         link_handler_id: None,
     }

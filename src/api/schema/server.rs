@@ -55,4 +55,7 @@ pub struct ServerCapabilities {
     /// Supports connection-scoped `server.ssh_agent.register` on the local JSON API.
     #[serde(default)]
     pub ssh_agent_registration: bool,
+    /// Whether this server supports forwarding workspace-open intents to clients.
+    #[serde(default)]
+    pub client_open_workspace: bool,
 }

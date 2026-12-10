@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::agents::AgentInfo;
+use super::client::ClientOpenWorkspaceReason;
 use super::common::{ClientWindowTitleReason, NotificationShowReason};
 use super::events::EventEnvelope;
 use super::integrations::{
@@ -201,6 +202,13 @@ pub enum ResponseResult {
     ClientWindowTitle {
         changed: bool,
         reason: ClientWindowTitleReason,
+    },
+    ClientOpenWorkspace {
+        opened: bool,
+        reason: ClientOpenWorkspaceReason,
+        /// Client-supplied detail for a failed open, when available.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        message: Option<String>,
     },
     IntegrationList {
         integrations: Vec<super::integrations::IntegrationInfo>,

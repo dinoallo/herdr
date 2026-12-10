@@ -41,6 +41,7 @@ pub(super) fn command() -> Command {
         .subcommand(worktree_command())
         .subcommand(tab_command())
         .subcommand(notification_command())
+        .subcommand(open_workspace_command())
         .subcommand(agent_command())
         .subcommand(pane_command())
         .subcommand(terminal_command())
@@ -210,6 +211,15 @@ fn tab_command() -> Command {
 
 fn notification_command() -> Command {
     super::notification::command()
+}
+
+fn open_workspace_command() -> Command {
+    Command::new("open-workspace")
+        .about("Open a workspace in a local editor")
+        .arg(required("workspace-id", "WORKSPACE_ID"))
+        .arg(option("opener", "OPENER"))
+        .arg(option("invocation-id", "TOKEN"))
+        .arg(flag("foreground").help("Target the current foreground client"))
 }
 
 fn agent_command() -> Command {
