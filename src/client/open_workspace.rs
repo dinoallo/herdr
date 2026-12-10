@@ -293,6 +293,16 @@ mod tests {
         }
     }
 
+    /// Absolute on every supported platform: `/repo` alone is not absolute on
+    /// Windows, and local workspace paths follow the client's platform rules.
+    fn local_repo() -> &'static str {
+        if cfg!(windows) {
+            "C:/repo"
+        } else {
+            "/repo"
+        }
+    }
+
     #[test]
     fn local_workspace_uses_the_configured_template() {
         let opener = literal_opener("editor", &["editor", "-n", "{path}"]);
@@ -300,12 +310,12 @@ mod tests {
             &ClientEndpointId::Local,
             &catalog().0,
             &[opener],
-            "/repo",
+            local_repo(),
             Some("editor"),
             None,
         )
         .unwrap();
-        assert_eq!(argv, ["editor", "-n", "/repo"]);
+        assert_eq!(argv, ["editor", "-n", local_repo()]);
     }
 
     #[test]
@@ -380,7 +390,7 @@ mod tests {
             &ClientEndpointId::Local,
             &catalog().0,
             &[opener],
-            "/repo",
+            local_repo(),
             Some("missing"),
             None,
         )
@@ -396,12 +406,29 @@ mod tests {
             &ClientEndpointId::Local,
             &catalog().0,
             &[opener],
-            "/repo",
+            local_repo(),
             None,
             None,
         )
         .unwrap();
-        assert_eq!(argv, ["editor", "/repo"]);
+        assert_eq!(argv, ["editor", local_repo()]);
+    }
+
+    #[test]
+    fn local_paths_follow_platform_absolute_rules() {
+        let opener = literal_opener("editor", &["editor", "{path}"]);
+        // Absolute only on the other platform.
+        let foreign_path = if cfg!(windows) { "/repo" } else { "C:/repo" };
+        let error = open_workspace_argv(
+            &ClientEndpointId::Local,
+            &catalog().0,
+            &[opener],
+            foreign_path,
+            Some("editor"),
+            None,
+        )
+        .unwrap_err();
+        assert_eq!(error.0, ClientOpenWorkspaceReason::InvalidPath);
     }
 
     #[test]
@@ -450,14 +477,14 @@ mod tests {
             &ClientEndpointId::Local,
             &catalog().0,
             &[opener],
-            "/repo",
+            local_repo(),
             Some("editor"),
             None,
         )
         .unwrap();
         assert_eq!(
             argv,
-            [executable.display().to_string(), "/repo".to_string()]
+            [executable.display().to_string(), local_repo().to_string()]
         );
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -474,7 +501,7 @@ mod tests {
             &ClientEndpointId::Local,
             &catalog().0,
             &[opener],
-            "/repo",
+            local_repo(),
             Some("editor"),
             None,
         )
