@@ -137,6 +137,16 @@ herdr notification show <title> [--body TEXT] [--position top-left|top-right|bot
 
 `notification show` は設定済みの `[ui.toast]` 配信を使います。`--position` はアプリ内の Herdr トーストにのみ影響します。`--sound` のデフォルトは `none` で、`done` と `request` は通知が表示されたときにのみ、既存の完了音と要注意音を再生します。
 
+## ワークスペースをローカルで開く
+
+```bash
+herdr open-workspace <workspace-id> [--opener NAME] [--invocation-id TOKEN|--foreground]
+```
+
+`open-workspace` は、フォアグラウンドの Herdr クライアント、または invocation トークンで識別されるクライアントに対して、ワークスペースをエディタで開くよう要求します。サーバーはワークスペースのディレクトリを解決し、クライアントは自身の `[[openers]]` 設定から opener を解決します。そのため、ローカルのワークスペースにはローカルパスが使われ、リモートエンドポイントの場合はリモートパスと SSH ターゲットが opener に渡されます。
+
+opener が 1 つだけ設定されている場合は `--opener` を省略できます。エントリの形式と例は [Openers](/docs/configuration/#openers) を参照してください。
+
 ## セッション
 
 ```bash

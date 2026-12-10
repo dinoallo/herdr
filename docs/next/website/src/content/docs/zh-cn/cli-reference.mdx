@@ -137,6 +137,16 @@ herdr notification show <title> [--body TEXT] [--position top-left|top-right|bot
 
 `notification show` 使用配置的 `[ui.toast]` 投递方式。`--position` 只影响 Herdr 应用内的 toast。`--sound` 默认为 `none`;`done` 和 `request` 只在通知实际显示时播放已有的完成音和需要关注音。
 
+## 在本地打开工作区
+
+```bash
+herdr open-workspace <workspace-id> [--opener NAME] [--invocation-id TOKEN|--foreground]
+```
+
+`open-workspace` 请求前台 Herdr 客户端,或由 invocation token 标识的客户端,在编辑器中打开该工作区。服务器解析工作区目录,客户端根据自身的 `[[openers]]` 配置解析 opener,因此本地工作区使用本地路径,而远程端点会把远程路径和 SSH 目标传给 opener。
+
+只配置了一个 opener 时可以省略 `--opener`。条目格式和示例见[打开器](/docs/configuration/#openers)。
+
 ## 会话
 
 ```bash

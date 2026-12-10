@@ -242,6 +242,52 @@ description = "apply layout"
 
 在 Windows 上，自定义命令字符串使用 `cmd.exe /d /c`，因此环境变量应采用 `%HERDR_BIN_PATH%` 语法。若要运行 PowerShell 语法，请显式调用它，例如 `powershell.exe -NoProfile -Command "..."`。
 
+## 打开器
+
+`type = "open_workspace"` 会在 `[[openers]]` 条目指定的编辑器中打开聚焦的工作区：
+
+```toml
+[[keys.command]]
+key = "prefix+shift+o"
+type = "open_workspace"
+opener = "zed"
+description = "open in Zed"
+```
+
+Herdr 核心不内置任何编辑器定义。每个 opener 都是数据：一组候选可执行文件，加上 argv 模板。
+
+```toml
+[[openers]]
+id = "zed"
+bin_env = "ZED_BIN"
+bins = ["zed", "zedit", "zeditor"]
+argv = ["{bin}", "-n", "{path}"]
+argv_remote = ["{bin}", "-n", "ssh://{ssh_target}{path}"]
+```
+
+```toml
+[[openers]]
+id = "vscode"
+bins = ["code", "code-insiders"]
+argv = ["{bin}", "--reuse-window", "{path}"]
+argv_remote = ["{bin}", "--reuse-window", "--remote", "ssh-remote+{host}", "{path}"]
+```
+
+解析顺序和规则：
+
+- `bin_env` 指定一个环境变量；当它已设置且非空时，会覆盖可执行文件。
+- 否则使用 `bins` 中第一个存在的候选。裸名称在 `PATH` 上解析；包含路径分隔符的值会作为字面路径使用。
+- 本地端点使用 `argv`。SSH 端点使用 `argv_remote`，没有 `argv_remote` 的 opener 无法打开远程工作区。
+- 支持的占位符为 `{bin}`、`{path}`、`{host}`、`{user}`、`{port}` 和 `{ssh_target}`。未知占位符和重复的 opener id 会作为配置诊断报告。
+- 模板是 argv 数组，而不是 shell 字符串，因此工作区路径无法注入额外参数。
+
+opener 由接收请求的 Herdr 客户端解析，而不是由服务器解析。在远程会话中，客户端就是你的本地机器，因此编辑器必须安装在那里，`bin_env` 和 `bins` 也基于客户端的环境求值。同样的条目同时用于 `herdr open-workspace` 和 `client.open_workspace` socket 方法；传入 `--opener NAME` 可选择条目，只配置了一个条目时无需指定 opener。
+
+注意：
+
+- `bin_env` 从客户端进程读取，因此请在启动客户端的 shell 中导出 `ZED_BIN`，而不是在插件配置目录中设置。
+- 远程条目会在 `{path}` 中收到远程工作区路径，在 `{ssh_target}` 中收到 SSH 目标，因此支持通过 SSH 打开远程项目的编辑器可以自行构造参数。
+
 ## 主题
 
 选择内置主题：
