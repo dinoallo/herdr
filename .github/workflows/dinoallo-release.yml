@@ -1,0 +1,180 @@
+name: Dinoallo release
+
+# Builds the personal integration line and publishes the artifacts as a
+# GitHub Release on dinoallo/herdr. Tags use the dinoallo-v* namespace so
+# they never collide with upstream's v* / preview-* release tags.
+
+on:
+  push:
+    tags:
+      - "dinoallo-v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: existing dinoallo-v* tag to build and publish
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  RUST_TOOLCHAIN_VERSION: 1.96.1
+  LIBGHOSTTY_VT_OPTIMIZE: ReleaseSafe
+  LIBGHOSTTY_VT_SIMD: "false"
+
+concurrency:
+  group: dinoallo-release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      tag: ${{ steps.resolve.outputs.tag }}
+      commit: ${{ steps.resolve.outputs.commit }}
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
+          persist-credentials: false
+
+      - name: Resolve dinoallo tag
+        id: resolve
+        env:
+          TAG_INPUT: ${{ inputs.tag }}
+        run: |
+          tag="${TAG_INPUT:-$GITHUB_REF_NAME}"
+          case "$tag" in
+            dinoallo-v*) ;;
+            *) echo "::error::refusing to publish non-dinoallo tag '$tag'" >&2; exit 1 ;;
+          esac
+          commit="$(git rev-list -n 1 "refs/tags/$tag")"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
+  build-linux:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-musl
+            name: herdr-linux-x86_64
+          - target: aarch64-unknown-linux-musl
+            name: herdr-linux-aarch64
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          ref: ${{ needs.prepare.outputs.commit }}
+          persist-credentials: false
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # v1
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN_VERSION }}
+          targets: ${{ matrix.target }}
+
+      - name: Install Zig
+        uses: vercel-labs/setup-zig@83c1594f26b86da8a9a8ddd9b5ee5f3af0f96943 # v1.0.2
+        with:
+          version: 0.16.0
+
+      - name: Install Linux build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build musl-tools gcc-aarch64-linux-gnu crossbuild-essential-arm64
+
+      - name: Set Linux aarch64 linker
+        if: matrix.target == 'aarch64-unknown-linux-musl'
+        run: echo "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER=aarch64-linux-gnu-gcc" >> "$GITHUB_ENV"
+
+      - name: Remove Zig caches
+        run: rm -rf .zig-cache vendor/libghostty-vt/.zig-cache vendor/libghostty-vt/zig-out
+
+      - name: Build
+        run: cargo build --release --locked --target ${{ matrix.target }}
+
+      - name: Package artifact
+        run: |
+          cp "target/${{ matrix.target }}/release/herdr" "${{ matrix.name }}"
+          file "${{ matrix.name }}" > "BUILD_INFO-${{ matrix.target }}.txt"
+          ldd "${{ matrix.name }}" 2>&1 | tee -a "BUILD_INFO-${{ matrix.target }}.txt"
+          grep -q "statically linked" "BUILD_INFO-${{ matrix.target }}.txt"
+          if nm -u "${{ matrix.name }}" 2>/dev/null | grep -E '(__cxa|GLIBCXX|CXXABI|_ZSt)'; then
+            echo "error: Linux artifact has unresolved C++ runtime symbols" >&2
+            exit 1
+          fi
+          {
+            echo "commit=${{ needs.prepare.outputs.commit }}"
+            echo "target=${{ matrix.target }}"
+            echo "libghostty_vt_optimize=${{ env.LIBGHOSTTY_VT_OPTIMIZE }}"
+            echo "libghostty_vt_simd=${{ env.LIBGHOSTTY_VT_SIMD }}"
+          } >> "BUILD_INFO-${{ matrix.target }}.txt"
+          python3 -c "import hashlib, pathlib; artifact = pathlib.Path('${{ matrix.name }}'); print(f'sha256={hashlib.sha256(artifact.read_bytes()).hexdigest()}  {artifact.name}')" >> "BUILD_INFO-${{ matrix.target }}.txt"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: ${{ matrix.name }}
+          path: |
+            ${{ matrix.name }}
+            BUILD_INFO-${{ matrix.target }}.txt
+          retention-days: 1
+
+  release:
+    needs: [prepare, build-linux]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          path: dist
+          pattern: herdr-linux-*
+          merge-multiple: true
+
+      - name: Write release metadata
+        env:
+          TAG: ${{ needs.prepare.outputs.tag }}
+          COMMIT: ${{ needs.prepare.outputs.commit }}
+        run: |
+          cd dist
+          sha256sum herdr-linux-* > SHA256SUMS
+          {
+            echo "Personal build of herdr from dinoallo/herdr."
+            echo
+            echo "Tag: \`$TAG\`"
+            echo "Commit: \`$COMMIT\`"
+            echo
+            echo "## Assets"
+            echo
+            echo '```'
+            cat SHA256SUMS
+            echo '```'
+            echo
+            echo "## Build details"
+            echo
+            echo '```'
+            cat BUILD_INFO-*.txt
+            echo '```'
+          } > RELEASE_NOTES.md
+
+      - name: Create release
+        uses: softprops/action-gh-release@b4309332981a82ec1c5618f44dd2e27cc8bfbfda # v3
+        with:
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          name: ${{ needs.prepare.outputs.tag }}
+          body_path: dist/RELEASE_NOTES.md
+          files: |
+            dist/herdr-linux-x86_64
+            dist/herdr-linux-aarch64
+            dist/SHA256SUMS
+            dist/BUILD_INFO-x86_64-unknown-linux-musl.txt
+            dist/BUILD_INFO-aarch64-unknown-linux-musl.txt
