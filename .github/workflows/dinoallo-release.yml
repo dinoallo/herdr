@@ -3,15 +3,21 @@ name: Dinoallo release
 # Builds the personal integration line and publishes the artifacts as a
 # GitHub Release on dinoallo/herdr. Tags use the dinoallo-v* namespace so
 # they never collide with upstream's v* / preview-* release tags.
+#
+# Tag format: dinoallo-v<upstream-major>.<upstream-minor>.<upstream-patch>.<personal-revision>
+# For example, dinoallo-v0.9.5.1 is the first personal build based on
+# upstream v0.9.5. The fourth component distinguishes multiple personal
+# builds from the same upstream baseline.
 
 on:
   push:
     tags:
+      # Keep the trigger broad; the prepare job validates the exact format.
       - "dinoallo-v*"
   workflow_dispatch:
     inputs:
       tag:
-        description: existing dinoallo-v* tag to build and publish
+        description: existing dinoallo-v<major>.<minor>.<patch>.<revision> tag to build and publish
         required: true
         type: string
 
@@ -47,10 +53,10 @@ jobs:
           TAG_INPUT: ${{ inputs.tag }}
         run: |
           tag="${TAG_INPUT:-$GITHUB_REF_NAME}"
-          case "$tag" in
-            dinoallo-v*) ;;
-            *) echo "::error::refusing to publish non-dinoallo tag '$tag'" >&2; exit 1 ;;
-          esac
+          if ! printf '%s\n' "$tag" | grep -Eq '^dinoallo-v[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::tag '$tag' must match dinoallo-v<major>.<minor>.<patch>.<revision>" >&2
+            exit 1
+          fi
           commit="$(git rev-list -n 1 "refs/tags/$tag")"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "commit=$commit" >> "$GITHUB_OUTPUT"
