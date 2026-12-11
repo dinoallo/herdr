@@ -79,7 +79,7 @@ main() {
     TMP="$(mktemp -d)"
     trap 'rm -rf "$TMP"' EXIT
 
-    if ! curl -fsSL --proto=https --tlsv1.2 --retry 3 --connect-timeout 10 --max-time 120 \
+    if ! curl -fsSL --retry 3 --connect-timeout 10 --max-time 120 \
         "${BASE_URL}/SHA256SUMS" -o "${TMP}/SHA256SUMS"; then
         err "can't download ${BASE_URL}/SHA256SUMS"
     fi
@@ -94,7 +94,7 @@ main() {
     fi
     EXPECTED="$(printf '%s\n' "$EXPECTED" | awk '{ print tolower($0) }')"
 
-    if ! curl -fsSL --proto=https --tlsv1.2 --retry 3 --connect-timeout 10 --max-time 120 \
+    if ! curl -fsSL --retry 3 --connect-timeout 10 --max-time 120 \
         "${BASE_URL}/${ASSET}" -o "${TMP}/${BIN}"; then
         err "download failed from ${BASE_URL}/${ASSET}"
     fi
